@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pantry Chef</title>
+    <style>
+        /* --- CSS STYLING & PALETTE (Navy & Sky) --- */
+        :root {
+            --bg-color: #F4F7F9;       /* Sky Light Background */
+            --sidebar-bg: #1B2A4A;     /* Deep Navy */
+            --sidebar-text: #FFFFFF;
+            --sidebar-hover: #ffffff26;
+            --accent-color: #4A90E2;    /* Sky Blue Accent */
+            --text-main: #333333;
+            --card-bg: #FFFFFF;
+            --border-color: #E2E8F0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            display: flex;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR STYLE --- */
+        #sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s ease;
+            position: relative;
+            height: 100%;
+            flex-shrink: 0;
+        }
+
+        #sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #ffffff1a;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: opacity 0.2s ease;
+        }
+
+        #sidebar.collapsed .logo-text {
+            opacity: 0;
+            display: none;
+        }
+
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: var(--sidebar-text);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+        }
+
+        .toggle-btn:hover {
+            background-color: var(--sidebar-hover);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 20px 12px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+
+        .nav-item:hover {
+            background-color: var(--sidebar-hover);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-right: 15px;
+            width: 24px;
+            text-align: center;
+        }
+
+        #sidebar.collapsed .nav-icon {
+            margin-right: 0;
+        }
+
+        .nav-label {
+            font-size: 16px;
+        }
+
+        #sidebar.collapsed .nav-label {
+            display: none;
+        }
+
+        .bottom-menu {
+            padding: 20px 12px;
+            border-top: 1px solid #ffffff1a;
+        }
+
+        /* --- MAIN CONTENT WINDOW --- */
+        #main-content {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: var(--sidebar-bg);
+            margin-bottom: 20px;
+        }
+
+        /* --- KITCHEN INVENTORY LAYOUT --- */
+        .kitchen-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .storage-zone {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        .storage-zone h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--bg-color);
+            color: var(--sidebar-bg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .input-group input {
+            flex-grow: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .input-group button {
+            background-color: var(--sidebar-bg);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .input-group button:hover {
+            background-color: var(--accent-color);
+        }
+
+        .ingredient-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ingredient-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background-color: var(--bg-color);
+            border-radius: 6px;
+        }
+
+        .delete-item-btn {
+            background: none;
+            border: none;
+            color: #EF4444;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .delete-item-btn:hover {
+            background-color: #FEE2E2;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR HTML -->
+    <nav id="sidebar">
+        <div class="sidebar-header">
+            <span class="logo-text">🍳 Pantry Chef</span>
+            <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()">☰</button>
+        </div>
+
+        <div class="nav-menu">
+            <div class="nav-item" onclick="switchScreen('Home')">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </div>
+            <div class="nav-item" onclick="switchScreen('My Kitchen')">
+                <span class="nav-icon">📦</span>
+                <span class="nav-label">My Kitchen</span>
+            </div>
+            <div class="nav-item" onclick="switchScreen('Find Recipe')">
+                <span class="nav-icon">🔍</span>
+                <span class="nav-label">Find Recipe</span>
+            </div>
+            <div class="nav-item" onclick="switchScreen('Cookbook')">
+                <span class="nav-icon">📖</span>
+                <span class="nav-label">Cookbook</span>
+            </div>
+        </div>
+
+        <div class="bottom-menu">
+            <div class="nav-item" onclick="switchScreen('Settings')">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">Settings</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN WINDOW HTML -->
+    <main id="main-content">
+        <!-- Dynamic Content Zones -->
+        <div id="view-container">
+            
+            <!-- Home View -->
+            <div id="view-Home">
+                <h1>Home</h1>
+                <p>Welcome to Pantry Chef. Go to <strong>My Kitchen</strong> to type in what you have on hand right now so we can sort out lunch.</p>
+            </div>
+
+            <!-- My Kitchen View -->
+            <div id="view-MyKitchen" class="hidden">
+                <h1>My Kitchen</h1>
+                <p>Add or remove items as they come and go from your storage spaces.</p>
+                
+                <div class="kitchen-grid">
+                    <!-- Refrigerator -->
+                    <div class="storage-zone">
+                        <h3>❄️ Refrigerator</h3>
+                        <div class="input-group">
+                            <input type="text" id="input-fridge" placeholder="Add fridge item..." onkeypress="handleKeyPress(event, 'fridge')">
+                            <button onclick="addIngredient('fridge')">Add</button>
+                        </div>
+                        <ul class="ingredient-list" id="list-fridge"></ul>
+                    </div>
+
+                    <!-- Freezer -->
+                    <div class="storage-zone">
+                        <h3>🧊 Freezer</h3>
+                        <div class="input-group">
+                            <input type="text" id="input-freezer" placeholder="Add freezer item..." onkeypress="handleKeyPress(event, 'freezer')">
+                            <button onclick="addIngredient('freezer')">Add</button>
+                        </div>
+                        <ul class="ingredient-list" id="list-freezer"></ul>
+                    </div>
+
+                    <!-- Dry Storage -->
+                    <div class="storage-zone">
+                        <h3>🌾 Dry Storage</h3>
+                        <div class="input-group">
+                            <input type="text" id="input-dry" placeholder="Add dry item..." onkeypress="handleKeyPress(event, 'dry')">
+                            <button onclick="addIngredient('dry')">Add</button>
+                        </div>
+                        <ul class="ingredient-list" id="list-dry"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Find Recipe View Placeholder -->
+            <div id="view-FindRecipe" class="hidden">
+                <h1>Find Recipe</h1>
+                <p>AI Engine coming up next to parse your kitchen items.</p>
+            </div>
+
+            <!-- Cookbook View Placeholder -->
+            <div id="view-Cookbook" class="hidden">
+                <h1>Cookbook</h1>
+                <p>Your saved recipes and history.</p>
+            </div>
+
+            <!-- Settings View Placeholder -->
+            <div id="view-Settings" class="hidden">
+                <h1>Settings</h1>
+                <p>Adjust style rules and profile configurations here.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- --- JAVASCRIPT LOGIC --- -->
+    <script>
+        // Core local state storage for ingredients
+        const inventory = {
+            fridge: ['Tofu', 'Spinach', 'Onions'],
+            freezer: ['Frozen Berries', 'Garlic Cubes'],
+            dry: ['Rice', 'Lentils', 'Garlic', 'Onions']
+        };
+
+        // Initialize lists on load
+        window.onload = function() {
+            renderList('fridge');
+            renderList('freezer');
+            renderList('dry');
+        };
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        }
+
+        // Swaps views cleanly using CSS hidden utility class
+        function switchScreen(screenName) {
+            const views = ['Home', 'MyKitchen', 'FindRecipe', 'Cookbook', 'Settings'];
+            const TargetId = 'view-' + screenName.replace(' ', '');
+            
+            views.forEach(view => {
+                const viewId = 'view-' + view;
+                const element = document.getElementById(viewId);
+                if (viewId === TargetId) {
+                    element.classList.remove('hidden');
+                } else {
+                    element.classList.add('hidden');
+                }
+            });
+        }
+
+        // Handles rendering item entries into HTML lists
+        function renderList(zone) {
+            const listElement = document.getElementById(`list-${zone}`);
+            listElement.innerHTML = '';
+            
+            inventory[zone].forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'ingredient-item';
+                li.innerHTML = `
+                    <span>${item}</span>
+                    <button class="delete-item-btn" onclick="removeIngredient('${zone}', ${index})">✕</button>
+                `;
+                listElement.appendChild(li);
+            });
+        }
+
+        function addIngredient(zone) {
+            const inputElement = document.getElementById(`input-${zone}`);
+            const value = inputElement.value.trim();
+            if (value) {
+                inventory[zone].push(value);
+                inputElement.value = '';
+                renderList(zone);
+            }
+        }
+
+        function removeIngredient(zone, index) {
+            inventory[zone].splice(index, 1);
+            renderList(zone);
+        }
+
+        function handleKeyPress(event, zone) {
+            if (event.key === 'Enter') {
+                addIngredient(zone);
+            }
+        }
+    </script>
+</body>
+</html>
