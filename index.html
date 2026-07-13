@@ -30,6 +30,7 @@
             color: var(--text-main);
             height: 100vh;
             overflow: hidden;
+            position: relative;
         }
 
         /* --- SIDEBAR STYLE --- */
@@ -39,10 +40,11 @@
             color: var(--sidebar-text);
             display: flex;
             flex-direction: column;
-            transition: width 0.3s ease;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
             height: 100%;
             flex-shrink: 0;
+            z-index: 100;
         }
 
         #sidebar.collapsed {
@@ -61,6 +63,8 @@
             font-size: 20px;
             font-weight: 600;
             white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
             transition: opacity 0.2s ease;
         }
 
@@ -136,6 +140,7 @@
             flex-grow: 1;
             padding: 40px;
             overflow-y: auto;
+            position: relative;
         }
 
         h1 {
@@ -144,10 +149,43 @@
             margin-bottom: 20px;
         }
 
+        /* --- MOBILE FLOATING TOGGLE --- */
+        .mobile-header {
+            display: none;
+            background-color: var(--sidebar-bg);
+            color: white;
+            padding: 15px 20px;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 90;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .mobile-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* --- SCREEN COVER OVERLAY FOR MOBILE OPEN STATE --- */
+        #sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 95;
+        }
+
         /* --- UI COMPONENTS --- */
         .kitchen-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 24px;
             margin-top: 20px;
         }
@@ -178,12 +216,13 @@
             margin-bottom: 15px;
         }
 
-        .input-group input, .input-group select {
+        .input-group input {
             flex-grow: 1;
             padding: 8px 12px;
             border: 1px solid var(--border-color);
             border-radius: 6px;
             outline: none;
+            font-size: 16px; /* Prevents iOS auto-zoom shift */
         }
 
         .btn-primary {
@@ -221,7 +260,8 @@
             border: none;
             color: #EF4444;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 18px;
+            padding: 2px 8px;
         }
 
         #recipe-output {
@@ -236,14 +276,74 @@
         .hidden {
             display: none !important;
         }
+
+        /* ---  RESPONSIVE RESPONSIVENESS DESIGN FOR MOBILE --- */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .mobile-header {
+                display: flex;
+            }
+
+            #main-content {
+                padding: 20px;
+                margin-top: 55px; /* Makes room below fixed top mobile bar */
+                height: calc(100vh - 55px);
+            }
+
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 260px;
+                transform: translateX(-100%); /* Hides completely offscreen left side */
+                box-shadow: 4px 0 10px rgba(0,0,0,0.15);
+            }
+
+            /* Disable side shrinking on mobile; dynamic transitions handle full slide instead */
+            #sidebar.collapsed {
+                width: 260px;
+                transform: translateX(-100%);
+            }
+
+            #sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            #sidebar.mobile-open .logo-text,
+            #sidebar.mobile-open .nav-label {
+                display: inline-block !important;
+                opacity: 1 !important;
+            }
+
+            #sidebar-overlay.active {
+                display: block;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+        }
     </style>
 </head>
 <body>
 
+    <!-- Top Fixed Bar for Mobile views -->
+    <div class="mobile-header">
+        <button class="toggle-btn" onclick="toggleMobileSidebar()">☰</button>
+        <span class="mobile-title" id="mobile-page-title">Home</span>
+    </div>
+
+    <!-- Background Shadow Mask when Sidebar opens on mobile -->
+    <div id="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
+
     <!-- SIDEBAR HTML -->
     <nav id="sidebar">
         <div class="sidebar-header">
-            <span class="logo-text">Pantry Chef</span>
+            <!-- Clicking the text title toggles sidebar view states -->
+            <span class="logo-text" onclick="toggleSidebar()">Pantry Chef</span>
             <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()">☰</button>
         </div>
 
@@ -320,7 +420,7 @@
                 <h1>Find Recipe via AI</h1>
                 <div class="card">
                     <p style="margin-bottom: 15px;">Click the button below to send your current kitchen items to Gemini to build a meal plan.</p>
-                    <button class="btn-primary" onclick="generateAI() " id="ai-btn">Generate Custom Recipe</button>
+                    <button class="btn-primary" onclick="generateAI()" id="ai-btn">Generate Custom Recipe</button>
                     <div id="recipe-output" class="hidden">Your custom recipe will display here...</div>
                 </div>
             </div>
@@ -361,13 +461,11 @@
             renderList('dry');
             updateHomeGreeting();
             
-            // Auto-load saved API key if it exists
             if (localStorage.getItem('gemini_api_key')) {
                 document.getElementById('api-key-input').value = localStorage.getItem('gemini_api_key');
             }
         };
 
-        //  TIME-BASED GREETING LOGIC
         function updateHomeGreeting() {
             const hour = new Date().getHours();
             let mealTarget = "meals";
@@ -385,8 +483,15 @@
             document.getElementById('home-greeting').innerHTML = `Welcome to Pantry Chef. Go to <strong>My Kitchen</strong> to type in what you have on hand right now so we can sort out ${mealTarget}.`;
         }
 
+        // Desktop sidebar collapsing
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('collapsed');
+        }
+
+        // Mobile sidebar slider toggle
+        function toggleMobileSidebar() {
+            document.getElementById('sidebar').classList.toggle('mobile-open');
+            document.getElementById('sidebar-overlay').classList.toggle('active');
         }
 
         function switchScreen(screenName) {
@@ -401,7 +506,15 @@
                     element.classList.add('hidden');
                 }
             });
+
+            // Keep mobile top-header text matching current view
+            document.getElementById('mobile-page-title').innerText = screenName;
+
             if(screenName === 'Home') updateHomeGreeting();
+            
+            // Auto-close sidebar panel after choosing a path on mobile screens
+            document.getElementById('sidebar').classList.remove('mobile-open');
+            document.getElementById('sidebar-overlay').classList.remove('active');
         }
 
         function renderList(zone) {
@@ -440,7 +553,6 @@
             alert('API Key saved safely to local storage!');
         }
 
-        //  LIVE GEMINI AI ENGINE CONNECTION
         async function generateAI() {
             const apiKey = localStorage.getItem('gemini_api_key');
             const outputBox = document.getElementById('recipe-output');
@@ -452,7 +564,6 @@
                 return;
             }
 
-            // Gather all structural items
             const allIngredients = [
                 ...inventory.fridge.map(i => `${i} (Refrigerator)`),
                 ...inventory.freezer.map(i => `${i} (Freezer)`),
@@ -469,11 +580,9 @@
             outputBox.classList.remove('hidden');
             outputBox.innerText = "Thinking up something delicious...";
 
-            // Constructing a smart, direct recipe prompt 
             const promptText = `You are an expert personal culinary chef. Build a creative, clear meal recipe using primarily these tracking ingredients: ${allIngredients}. Keep ingredients strictly tailored around what is available. Structure your output with a clear title, estimated cook time, difficulty tier, and simple step-by-step numbers for preparation.`;
 
             try {
-                // Fetch request hitting Google's v1beta API endpoint directly
                 const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
