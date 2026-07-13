@@ -144,7 +144,7 @@
             margin-bottom: 20px;
         }
 
-        /* --- KITCHEN INVENTORY LAYOUT --- */
+        /* --- UI COMPONENTS --- */
         .kitchen-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -152,12 +152,13 @@
             margin-top: 20px;
         }
 
-        .storage-zone {
+        .storage-zone, .card {
             background: var(--card-bg);
             border-radius: 12px;
             padding: 20px;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
             border: 1px solid var(--border-color);
+            margin-bottom: 20px;
         }
 
         .storage-zone h3 {
@@ -177,7 +178,7 @@
             margin-bottom: 15px;
         }
 
-        .input-group input {
+        .input-group input, .input-group select {
             flex-grow: 1;
             padding: 8px 12px;
             border: 1px solid var(--border-color);
@@ -185,17 +186,17 @@
             outline: none;
         }
 
-        .input-group button {
+        .btn-primary {
             background-color: var(--sidebar-bg);
             color: white;
             border: none;
-            padding: 8px 16px;
+            padding: 10px 20px;
             border-radius: 6px;
             cursor: pointer;
             font-weight: 600;
         }
 
-        .input-group button:hover {
+        .btn-primary:hover {
             background-color: var(--accent-color);
         }
 
@@ -221,12 +222,15 @@
             color: #EF4444;
             cursor: pointer;
             font-size: 16px;
-            padding: 2px 6px;
-            border-radius: 4px;
         }
 
-        .delete-item-btn:hover {
-            background-color: #FEE2E2;
+        #recipe-output {
+            white-space: pre-wrap;
+            line-height: 1.6;
+            margin-top: 20px;
+            padding: 15px;
+            background: var(--bg-color);
+            border-radius: 8px;
         }
         
         .hidden {
@@ -239,7 +243,7 @@
     <!-- SIDEBAR HTML -->
     <nav id="sidebar">
         <div class="sidebar-header">
-            <span class="logo-text">🍳 Pantry Chef</span>
+            <span class="logo-text">Pantry Chef</span>
             <button class="toggle-btn" id="toggle-sidebar" onclick="toggleSidebar()">☰</button>
         </div>
 
@@ -272,69 +276,72 @@
 
     <!-- MAIN WINDOW HTML -->
     <main id="main-content">
-        <!-- Dynamic Content Zones -->
         <div id="view-container">
             
             <!-- Home View -->
             <div id="view-Home">
                 <h1>Home</h1>
-                <p>Welcome to Pantry Chef. Go to <strong>My Kitchen</strong> to type in what you have on hand right now so we can sort out lunch.</p>
+                <p id="home-greeting">Loading your kitchen assistant...</p>
             </div>
 
             <!-- My Kitchen View -->
             <div id="view-MyKitchen" class="hidden">
                 <h1>My Kitchen</h1>
-                <p>Add or remove items as they come and go from your storage spaces.</p>
-                
                 <div class="kitchen-grid">
-                    <!-- Refrigerator -->
                     <div class="storage-zone">
-                        <h3>❄️ Refrigerator</h3>
+                        <h3>Refrigerator</h3>
                         <div class="input-group">
-                            <input type="text" id="input-fridge" placeholder="Add fridge item..." onkeypress="handleKeyPress(event, 'fridge')">
-                            <button onclick="addIngredient('fridge')">Add</button>
+                            <input type="text" id="input-fridge" placeholder="Add item..." onkeypress="handleKeyPress(event, 'fridge')">
+                            <button class="btn-primary" onclick="addIngredient('fridge')">Add</button>
                         </div>
                         <ul class="ingredient-list" id="list-fridge"></ul>
                     </div>
-
-                    <!-- Freezer -->
                     <div class="storage-zone">
-                        <h3>🧊 Freezer</h3>
+                        <h3>Freezer</h3>
                         <div class="input-group">
-                            <input type="text" id="input-freezer" placeholder="Add freezer item..." onkeypress="handleKeyPress(event, 'freezer')">
-                            <button onclick="addIngredient('freezer')">Add</button>
+                            <input type="text" id="input-freezer" placeholder="Add item..." onkeypress="handleKeyPress(event, 'freezer')">
+                            <button class="btn-primary" onclick="addIngredient('freezer')">Add</button>
                         </div>
                         <ul class="ingredient-list" id="list-freezer"></ul>
                     </div>
-
-                    <!-- Dry Storage -->
                     <div class="storage-zone">
-                        <h3>🌾 Dry Storage</h3>
+                        <h3>Dry Storage</h3>
                         <div class="input-group">
-                            <input type="text" id="input-dry" placeholder="Add dry item..." onkeypress="handleKeyPress(event, 'dry')">
-                            <button onclick="addIngredient('dry')">Add</button>
+                            <input type="text" id="input-dry" placeholder="Add item..." onkeypress="handleKeyPress(event, 'dry')">
+                            <button class="btn-primary" onclick="addIngredient('dry')">Add</button>
                         </div>
                         <ul class="ingredient-list" id="list-dry"></ul>
                     </div>
                 </div>
             </div>
 
-            <!-- Find Recipe View Placeholder -->
+            <!-- Find Recipe View -->
             <div id="view-FindRecipe" class="hidden">
-                <h1>Find Recipe</h1>
-                <p>AI Engine coming up next to parse your kitchen items.</p>
+                <h1>Find Recipe via AI</h1>
+                <div class="card">
+                    <p style="margin-bottom: 15px;">Click the button below to send your current kitchen items to Gemini to build a meal plan.</p>
+                    <button class="btn-primary" onclick="generateAI() " id="ai-btn">Generate Custom Recipe</button>
+                    <div id="recipe-output" class="hidden">Your custom recipe will display here...</div>
+                </div>
             </div>
 
-            <!-- Cookbook View Placeholder -->
+            <!-- Cookbook View -->
             <div id="view-Cookbook" class="hidden">
                 <h1>Cookbook</h1>
-                <p>Your saved recipes and history.</p>
+                <p>Saved recipes will appear here.</p>
             </div>
 
-            <!-- Settings View Placeholder -->
+            <!-- Settings View -->
             <div id="view-Settings" class="hidden">
                 <h1>Settings</h1>
-                <p>Adjust style rules and profile configurations here.</p>
+                <div class="card" style="max-width: 500px;">
+                    <h3>Gemini API Key</h3>
+                    <p style="font-size: 14px; margin-bottom: 10px; color: #666;">Your key stays locally inside your own browser window storage.</p>
+                    <div class="input-group">
+                        <input type="password" id="api-key-input" placeholder="AIzaSy...">
+                        <button class="btn-primary" onclick="saveApiKey()">Save Key</button>
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -342,52 +349,68 @@
 
     <!-- --- JAVASCRIPT LOGIC --- -->
     <script>
-        // Core local state storage for ingredients
         const inventory = {
             fridge: ['Tofu', 'Spinach', 'Onions'],
-            freezer: ['Frozen Berries', 'Garlic Cubes'],
-            dry: ['Rice', 'Lentils', 'Garlic', 'Onions']
+            freezer: ['Frozen Berries'],
+            dry: ['Rice', 'Garlic']
         };
 
-        // Initialize lists on load
         window.onload = function() {
             renderList('fridge');
             renderList('freezer');
             renderList('dry');
+            updateHomeGreeting();
+            
+            // Auto-load saved API key if it exists
+            if (localStorage.getItem('gemini_api_key')) {
+                document.getElementById('api-key-input').value = localStorage.getItem('gemini_api_key');
+            }
         };
+
+        //  TIME-BASED GREETING LOGIC
+        function updateHomeGreeting() {
+            const hour = new Date().getHours();
+            let mealTarget = "meals";
+            
+            if (hour >= 4 && hour < 11) {
+                mealTarget = "breakfast";
+            } else if (hour >= 11 && hour < 16) {
+                mealTarget = "lunch";
+            } else if (hour >= 16 && hour < 22) {
+                mealTarget = "dinner";
+            } else {
+                mealTarget = "a late-night snack";
+            }
+            
+            document.getElementById('home-greeting').innerHTML = `Welcome to Pantry Chef. Go to <strong>My Kitchen</strong> to type in what you have on hand right now so we can sort out ${mealTarget}.`;
+        }
 
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('collapsed');
         }
 
-        // Swaps views cleanly using CSS hidden utility class
         function switchScreen(screenName) {
             const views = ['Home', 'MyKitchen', 'FindRecipe', 'Cookbook', 'Settings'];
             const TargetId = 'view-' + screenName.replace(' ', '');
             
             views.forEach(view => {
-                const viewId = 'view-' + view;
-                const element = document.getElementById(viewId);
-                if (viewId === TargetId) {
+                const element = document.getElementById('view-' + view);
+                if ('view-' + view === TargetId) {
                     element.classList.remove('hidden');
                 } else {
                     element.classList.add('hidden');
                 }
             });
+            if(screenName === 'Home') updateHomeGreeting();
         }
 
-        // Handles rendering item entries into HTML lists
         function renderList(zone) {
             const listElement = document.getElementById(`list-${zone}`);
             listElement.innerHTML = '';
-            
             inventory[zone].forEach((item, index) => {
                 const li = document.createElement('li');
                 li.className = 'ingredient-item';
-                li.innerHTML = `
-                    <span>${item}</span>
-                    <button class="delete-item-btn" onclick="removeIngredient('${zone}', ${index})">✕</button>
-                `;
+                li.innerHTML = `<span>${item}</span><button class="delete-item-btn" onclick="removeIngredient('${zone}', ${index})">✕</button>`;
                 listElement.appendChild(li);
             });
         }
@@ -408,8 +431,67 @@
         }
 
         function handleKeyPress(event, zone) {
-            if (event.key === 'Enter') {
-                addIngredient(zone);
+            if (event.key === 'Enter') addIngredient(zone);
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            localStorage.setItem('gemini_api_key', key);
+            alert('API Key saved safely to local storage!');
+        }
+
+        //  LIVE GEMINI AI ENGINE CONNECTION
+        async function generateAI() {
+            const apiKey = localStorage.getItem('gemini_api_key');
+            const outputBox = document.getElementById('recipe-output');
+            const btn = document.getElementById('ai-btn');
+
+            if (!apiKey) {
+                alert('Please go to Settings first and add your Gemini API key!');
+                switchScreen('Settings');
+                return;
+            }
+
+            // Gather all structural items
+            const allIngredients = [
+                ...inventory.fridge.map(i => `${i} (Refrigerator)`),
+                ...inventory.freezer.map(i => `${i} (Freezer)`),
+                ...inventory.dry.map(i => `${i} (Dry Storage)`)
+            ].join(', ');
+
+            if (allIngredients.length === 0) {
+                alert('Your kitchen is entirely empty! Add some ingredients in My Kitchen first.');
+                return;
+            }
+
+            btn.innerText = "Analyzing Pantry...";
+            btn.disabled = true;
+            outputBox.classList.remove('hidden');
+            outputBox.innerText = "Thinking up something delicious...";
+
+            // Constructing a smart, direct recipe prompt 
+            const promptText = `You are an expert personal culinary chef. Build a creative, clear meal recipe using primarily these tracking ingredients: ${allIngredients}. Keep ingredients strictly tailored around what is available. Structure your output with a clear title, estimated cook time, difficulty tier, and simple step-by-step numbers for preparation.`;
+
+            try {
+                // Fetch request hitting Google's v1beta API endpoint directly
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptText }] }]
+                    })
+                });
+
+                const data = await response.json();
+                const recipeMarkdown = data.candidates[0].content.parts[0].text;
+                outputBox.innerText = recipeMarkdown;
+
+            } catch (error) {
+                console.error(error);
+                outputBox.innerText = "Error getting response. Make sure your API key is accurate and active.";
+            } finally {
+                btn.innerText = "Generate Custom Recipe";
+                btn.disabled = false;
             }
         }
     </script>
